@@ -98,6 +98,8 @@ export interface Settings {
   schoolStart?: string;
   schoolEnd?: string;
   aiEnabled: boolean;
+  /** Use the downloaded on-device model when there is one. Missing = yes. */
+  localAiEnabled?: boolean;
 }
 
 /** A time range nothing may be planned in, e.g. school. */

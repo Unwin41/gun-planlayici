@@ -2,6 +2,7 @@
  * The coach's guided conversation. Questions and steps are fixed here; only plan
  * generation goes through the (hybrid) planner. Callable from any screen.
  */
+import { localModelPathForPlanning } from '@/localModel/download';
 import { makePlan } from '@/planner';
 import { getApiKey } from '@/secureKey';
 import { useStore } from '@/store/useStore';
@@ -104,7 +105,7 @@ async function generate(date: string, userText: string, carryOver: CarryOverTask
         recentStats: recentStats(days, date),
         grade: settings.grade,
       },
-      { aiEnabled: settings.aiEnabled, apiKey },
+      { aiEnabled: settings.aiEnabled, apiKey, localModelPath: localModelPathForPlanning(settings.localAiEnabled) },
     );
     if (draft.fallbackReason) bot(`${draft.fallbackReason} Bu yüzden planı basit modda hazırladım.`);
     bot(draft.coachNote);

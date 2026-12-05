@@ -29,7 +29,13 @@ npx expo-doctor
 İlk açılışın 3. adımında ve Ayarlar'da, koç için telefona yapay zeka modeli indirilebilir (`src/localModel/`, yaklaşık 3 GB, GGUF).
 İndirme `expo-file-system` ile yapılır, ilerleme gösterilir, iptal edilebilir ve yarım kalan dosya silinir. Web'de bu bölüm gizlidir.
 Model adresi `src/localModel/model.ts` içindedir; dosya adı ya da depo değişirse yalnızca orası güncellenir.
-**Şimdilik yalnızca indirme var.** Modeli çalıştırmak için `llama.rn` gibi yerel bir çıkarım kütüphanesi ve development build gerekir (Expo Go yetmez).
+İndirilen model `llama.rn` ile telefonda çalışır (`src/localModel/localLlm.ts`, `src/planner/localPlanner.ts`). Plan sırası:
+**telefondaki model → Claude (anahtar varsa) → basit mod.** Biri hata verirse ya da cevabı bozuksa sıradaki devreye girer.
+Cevap şemaya uymak zorunda (JSON schema), sonra Claude planıyla aynı kontrollerden geçer (`validate.ts`). Modeli Ayarlar'dan kapatabilirsin.
+
+- `llama.rn` yerel kod içerir: **Expo Go çalışmaz**, development build gerekir (`eas build --profile development` ya da `npx expo run:android|ios`). Expo Go'da model açılamaz ve koç basit moda düşer.
+- Android'de CPU, iOS'ta Metal kullanılır. 2B'lik modelin telefonda plan üretmesi birkaç dakika sürebilir (zaman aşımı 3 dk); RAM'i az telefonlarda model açılmayabilir.
+- `scripts/build-apk.ps1` ile APK derlemek artık llama.cpp'yi de derler: ilk derleme belirgin şekilde uzun sürer.
 
 ## Web sürümü (indirmeden dene)
 

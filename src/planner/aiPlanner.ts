@@ -5,7 +5,7 @@ import { AI_BASE_URL, AI_MODEL } from '@/config';
 import type { PlanInput, PlanResult } from '@/types';
 
 import { buildUserMessage, SYSTEM_PROMPT } from './prompts';
-import { PlanSchema } from './schema';
+import { PlanSchema, type AiPlan } from './schema';
 import { sanitizeAiTasks } from './validate';
 
 export type AiFailure = 'auth' | 'rate_limit' | 'network' | 'refusal' | 'bad_output' | 'unknown';
@@ -35,6 +35,20 @@ function toFailure(error: unknown): AiPlannerError {
     return new AiPlannerError('unknown', `Yapay zeka hatası (${error.status ?? '?'}).`);
   }
   return new AiPlannerError('bad_output', 'Yapay zekanın cevabı okunamadı.');
+}
+
+/** Checks a model's plan against the day's limits; throws if nothing usable is left. */
+export function planFromAi(plan: AiPlan, input: PlanInput): PlanResult {
+  const { tasks, dropped } = sanitizeAiTasks(plan.tasks, input);
+  if (tasks.length === 0 && (input.userText.trim() || input.carryOver.length)) {
+    throw new AiPlannerError('bad_output', 'Yapay zeka geçerli bir plan üretemedi.');
+  }
+  return {
+    tasks,
+    unscheduled: [...plan.unscheduled, ...dropped],
+    coachNote: plan.coachNote.trim(),
+    source: 'ai',
+  };
 }
 
 /**
@@ -67,16 +81,7 @@ export async function createAiPlan(input: PlanInput, apiKey: string): Promise<Pl
     const plan = message.parsed_output;
     if (!plan) throw new AiPlannerError('bad_output', 'Yapay zekanın cevabı okunamadı.');
 
-    const { tasks, dropped } = sanitizeAiTasks(plan.tasks, input);
-    if (tasks.length === 0 && (input.userText.trim() || input.carryOver.length)) {
-      throw new AiPlannerError('bad_output', 'Yapay zeka geçerli bir plan üretemedi.');
-    }
-    return {
-      tasks,
-      unscheduled: [...plan.unscheduled, ...dropped],
-      coachNote: plan.coachNote.trim(),
-      source: 'ai',
-    };
+    return planFromAi(plan, input);
   } catch (error) {
     throw toFailure(error);
   }

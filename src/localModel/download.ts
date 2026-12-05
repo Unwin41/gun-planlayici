@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { releaseLocalLlm } from './localLlm';
 import { LOCAL_MODEL, formatBytes, type LocalModel } from './model';
 
 export type ModelStatus = 'idle' | 'downloading' | 'ready' | 'error';
@@ -108,10 +109,21 @@ export function cancelModelDownload(): void {
   controller?.abort();
 }
 
-export function deleteModel(model: LocalModel = LOCAL_MODEL): void {
+export async function deleteModel(model: LocalModel = LOCAL_MODEL): Promise<void> {
   if (!localModelSupported) return;
+  await releaseLocalLlm();
   const { file, part } = files(model);
   removeQuietly(file);
   removeQuietly(part);
   set({ status: 'idle', bytes: 0, total: -1, error: undefined });
+}
+
+/** Path to hand to the planner, or null when the model is missing, switched off or unsupported. */
+export function localModelPathForPlanning(enabled: boolean | undefined, model: LocalModel = LOCAL_MODEL): string | null {
+  if (enabled === false) return null;
+  try {
+    return getLocalModelFile(model)?.uri ?? null;
+  } catch {
+    return null;
+  }
 }

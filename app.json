@@ -36,7 +36,8 @@
           "imageWidth": 160
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "llama.rn"
     ],
     "experiments": {
       "typedRoutes": true,
