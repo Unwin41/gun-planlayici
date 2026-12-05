@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { localModelSupported, useModelDownload } from '@/localModel/download';
 import { useTheme } from '@/hooks/use-theme';
 import { scheduleDailyCheckin } from '@/notifications';
 import { useStore } from '@/store/useStore';
 import { GRADES, type Grade } from '@/types';
 import { dayTimesForm, readDayTimes, type DayTimesForm } from '@/utils/dayTimes';
 
+import { LocalModelCard } from './LocalModelCard';
 import { ThemedText } from './themed-text';
 import { Button, Card, Chip, Field, Heading, Screen } from './ui';
 
@@ -121,7 +123,8 @@ export function GradePrompt() {
   );
 }
 
-const STEP_COUNT = 2;
+/** grade → day & school times → (mobile only) coach model download. */
+const STEP_COUNT = localModelSupported ? 3 : 2;
 
 function StepDots({ step }: { step: number }) {
   const theme = useTheme();
@@ -139,7 +142,7 @@ function StepDots({ step }: { step: number }) {
   );
 }
 
-/** First-run setup, one question per step: grade → day & school times. */
+/** First-run setup, one question per step: grade → day & school times → coach model. */
 export function Onboarding() {
   const theme = useTheme();
   const settings = useStore((s) => s.settings);
@@ -151,6 +154,7 @@ export function Onboarding() {
     goesToSchool: settings.grade !== 'mezun',
   }));
   const [error, setError] = useState<string | null>(null);
+  const modelStatus = useModelDownload((m) => m.status);
 
   const go = (to: number) => {
     setError(null);
@@ -172,6 +176,12 @@ export function Onboarding() {
   const next = () => {
     if (step === 0) {
       if (grade !== undefined) go(1);
+      return;
+    }
+    if (step < STEP_COUNT - 1) {
+      const parsed = readDayTimes(times);
+      if (parsed.ok) go(step + 1);
+      else setError(parsed.error);
       return;
     }
     finish();
@@ -224,6 +234,15 @@ export function Onboarding() {
         </>
       ) : null}
 
+      {step === 2 ? (
+        <>
+          <Heading centered sub="İstersen koç için telefona bir yapay zeka modeli indirebilirsin. Zorunlu değil, atlayabilirsin.">
+            Koç modeli
+          </Heading>
+          <LocalModelCard centered />
+        </>
+      ) : null}
+
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}
 
       {/* Pushes the buttons to the bottom of the screen. */}
@@ -237,7 +256,7 @@ export function Onboarding() {
         ) : null}
         <View style={styles.forward}>
           <Button
-            label={step === STEP_COUNT - 1 ? 'Başla' : 'İlerle'}
+            label={step < STEP_COUNT - 1 ? 'İlerle' : step === 2 && modelStatus === 'idle' ? 'Atla ve başla' : 'Başla'}
             kind="white"
             disabled={step === 0 && grade === undefined}
             onPress={next}
