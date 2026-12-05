@@ -24,6 +24,13 @@ npm test              # jest
 npx expo-doctor
 ```
 
+## Koç için yerel model (Gemma 4 E2B)
+
+İlk açılışın 3. adımında ve Ayarlar'da, koç için telefona yapay zeka modeli indirilebilir (`src/localModel/`, yaklaşık 3 GB, GGUF).
+İndirme `expo-file-system` ile yapılır, ilerleme gösterilir, iptal edilebilir ve yarım kalan dosya silinir. Web'de bu bölüm gizlidir.
+Model adresi `src/localModel/model.ts` içindedir; dosya adı ya da depo değişirse yalnızca orası güncellenir.
+**Şimdilik yalnızca indirme var.** Modeli çalıştırmak için `llama.rn` gibi yerel bir çıkarım kütüphanesi ve development build gerekir (Expo Go yetmez).
+
 ## Web sürümü (indirmeden dene)
 
 **https://unwin41.github.io/gun-planlayici/**

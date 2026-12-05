@@ -2,10 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 
+import { LocalModelCard } from '@/components/LocalModelCard';
 import { DayTimesFields, GradePicker } from '@/components/Onboarding';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Heading, Screen } from '@/components/ui';
 import { AI_MODEL } from '@/config';
+import { localModelSupported } from '@/localModel/download';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { scheduleDailyCheckin } from '@/notifications';
@@ -129,6 +131,14 @@ export default function SettingsScreen() {
           gönderilir. Adın ya da kimlik bilgin gönderilmez. Anahtar yalnızca bu cihazda, şifreli saklanır.
         </ThemedText>
       </Card>
+      ) : null}
+
+      {/* On-device model: mobile only, the web build cannot store a multi-GB file. */}
+      {localModelSupported ? (
+        <>
+          <Heading sub="Koç için telefona indirilen yapay zeka modeli.">Koç modeli</Heading>
+          <LocalModelCard />
+        </>
       ) : null}
 
       <Card>
